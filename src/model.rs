@@ -146,7 +146,24 @@ pub struct PatternSpec {
     pub priority: u16,
 }
 
-/// Settings for the open action triggered by an uppercase hint.
+/// Command action requested by the hint: an uppercase hint opens, a `'` prefix reviews.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenAction {
+    Open,
+    Review,
+}
+
+impl OpenAction {
+    /// Value of `HERDR_PLUCK_ACTION` for the open command.
+    pub fn as_env_value(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Review => "review",
+        }
+    }
+}
+
+/// Settings for the open command, run by an uppercase or a `'`-prefixed hint.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OpenSettings {
     /// Program and arguments - empty falls back to the system URL opener.
@@ -308,6 +325,7 @@ pub enum PickerOutcome {
     Copied { text: String },
     OpenedUrl { url: String },
     OpenRequested { text: String },
+    ReviewRequested { text: String },
     JumpRequested { target: HerdrTarget },
     Cancelled,
     NoMatches,

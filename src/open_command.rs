@@ -1,4 +1,4 @@
-use crate::model::{OpenSettings, PickerSnapshot};
+use crate::model::{OpenAction, OpenSettings, PickerSnapshot};
 use crate::url_opener::{SystemUrlOpener, UrlOpener};
 use anyhow::{anyhow, bail, Context, Result};
 use std::io::Write;
@@ -8,16 +8,20 @@ use std::time::{Duration, Instant};
 /// The picker waits for the open command - a handler that never exits would block the overlay.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 
-pub fn open_selection(snapshot: &PickerSnapshot, text: &str) -> Result<()> {
-    open_selection_with(&SystemUrlOpener, snapshot, text)
+pub fn open_selection(snapshot: &PickerSnapshot, text: &str, action: OpenAction) -> Result<()> {
+    open_selection_with(&SystemUrlOpener, snapshot, text, action)
 }
 
 fn open_selection_with(
     url_opener: &impl UrlOpener,
     snapshot: &PickerSnapshot,
     text: &str,
+    action: OpenAction,
 ) -> Result<()> {
     if snapshot.open.command.is_empty() {
+        if action == OpenAction::Review {
+            bail!("review of {text:?} needs an [open] command in the Herdr Pluck config");
+        }
         return url_opener
             .open(text)
             .map(|_| ())
@@ -35,7 +39,13 @@ fn open_selection_with(
         .map(|pane| pane.pane_id.0.clone())
         .unwrap_or_else(|| snapshot.source.target_pane_id.0.clone());
 
-    run_open_command(&settings, text, &pane_id, &snapshot.session.return_tab_id)
+    run_open_command(
+        &settings,
+        text,
+        &pane_id,
+        &snapshot.session.return_tab_id,
+        action,
+    )
 }
 
 /// Spawns the configured command with the match on stdin and the source pane in the environment.
@@ -44,6 +54,7 @@ fn run_open_command(
     text: &str,
     pane_id: &str,
     tab_id: &str,
+    action: OpenAction,
 ) -> Result<()> {
     let (program, args) = settings
         .command
@@ -55,6 +66,7 @@ fn run_open_command(
         .args(args)
         .env("HERDR_PLUCK_PANE_ID", pane_id)
         .env("HERDR_PLUCK_TAB_ID", tab_id)
+        .env("HERDR_PLUCK_ACTION", action.as_env_value())
         .stdin(Stdio::piped());
     if let Some(cwd) = &settings.cwd {
         command.current_dir(cwd);
@@ -198,6 +210,7 @@ mod tests {
             &FakeUrlOpener::default(),
             &snapshot,
             "https://example.com/b",
+            OpenAction::Open,
         )
         .unwrap();
 
@@ -230,6 +243,7 @@ mod tests {
             &FakeUrlOpener::default(),
             &snapshot,
             "https://example.com/absent",
+            OpenAction::Open,
         )
         .unwrap();
 
@@ -248,6 +262,7 @@ mod tests {
             &opener,
             &snapshot(OpenSettings::default()),
             "https://example.com",
+            OpenAction::Open,
         )
         .unwrap();
 
@@ -267,7 +282,7 @@ mod tests {
             cwd: None,
         };
 
-        open_selection_with(&opener, &snapshot(open), "src/main.rs").unwrap();
+        open_selection_with(&opener, &snapshot(open), "src/main.rs", OpenAction::Open).unwrap();
 
         assert_eq!(std::fs::read_to_string(&out).unwrap(), "src/main.rs");
         assert!(opener.opened.borrow().is_empty());
@@ -288,10 +303,51 @@ mod tests {
             cwd: None,
         };
 
-        run_open_command(&settings, "src/main.rs", "w1:p3", "w1:t2").unwrap();
+        run_open_command(&settings, "src/main.rs", "w1:p3", "w1:t2", OpenAction::Open).unwrap();
 
         let contents = std::fs::read_to_string(&out).unwrap();
         assert_eq!(contents, "src/main.rs\nw1:p3\nw1:t2\n");
+    }
+
+    #[test]
+    fn passes_the_action_in_env() {
+        for (action, expected) in [(OpenAction::Open, "open"), (OpenAction::Review, "review")] {
+            let out = out_path(&format!("action-{expected}"));
+            let open = OpenSettings {
+                command: vec![
+                    "sh".to_string(),
+                    "-c".to_string(),
+                    format!("printf %s \"$HERDR_PLUCK_ACTION\" > {}", out.display()),
+                ],
+                cwd: None,
+            };
+
+            open_selection_with(
+                &FakeUrlOpener::default(),
+                &snapshot(open),
+                "src/main.rs",
+                action,
+            )
+            .unwrap();
+
+            assert_eq!(std::fs::read_to_string(&out).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn review_without_a_command_fails_and_skips_the_system_opener() {
+        let opener = FakeUrlOpener::default();
+
+        let error = open_selection_with(
+            &opener,
+            &snapshot(OpenSettings::default()),
+            "src/main.rs",
+            OpenAction::Review,
+        )
+        .unwrap_err();
+
+        assert!(error.to_string().contains("[open] command"));
+        assert!(opener.opened.borrow().is_empty());
     }
 
     #[test]
@@ -309,7 +365,7 @@ mod tests {
             cwd: Some(dir.clone()),
         };
 
-        run_open_command(&settings, "marker.txt", "w1:p1", "w1:t1").unwrap();
+        run_open_command(&settings, "marker.txt", "w1:p1", "w1:t1", OpenAction::Open).unwrap();
 
         assert_eq!(std::fs::read_to_string(&out).unwrap(), "found");
         std::fs::remove_dir_all(&dir).unwrap();
@@ -337,7 +393,8 @@ mod tests {
             cwd: None,
         };
 
-        let error = run_open_command(&settings, "x", "w1:p1", "w1:t1").unwrap_err();
+        let error =
+            run_open_command(&settings, "x", "w1:p1", "w1:t1", OpenAction::Open).unwrap_err();
 
         assert!(error.to_string().contains("open command"));
     }

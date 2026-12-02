@@ -28,7 +28,8 @@ A proof of a change is the new behavior **plus** the existing journeys that shar
 | Custom pattern loading or discovery (`src/config.rs`) | All of [custom-patterns](./custom-patterns.md) |
 | Hint assignment (`src/hints.rs`) | "Duplicates share a hint" and "Two-letter hints" from [pluck-copy](./pluck-copy.md) |
 | Rendering (`src/renderer*`, `src/viewport.rs`, `src/picker/render.rs`) | "Hint every built-in", "Two-letter hints", the [open-url](./open-url.md) empty state, and "Siblings are blank" from [split-layouts](./split-layouts.md) |
-| Key handling or picker lifecycle (`src/picker/session.rs`) | "Copy", "Two-letter hints", and "Cancel" from [pluck-copy](./pluck-copy.md), the [open-url](./open-url.md) empty state, and all of [jump](./jump.md) |
+| Key handling or picker lifecycle (`src/picker/session.rs`, `src/picker/input/*`) | "Copy", "Two-letter hints", and "Cancel" from [pluck-copy](./pluck-copy.md), the [open-url](./open-url.md) empty state, all of [jump](./jump.md), and all of [open-command](./open-command.md) |
+| Open command (`src/open_command.rs`) | All of [open-command](./open-command.md) |
 | Herdr integration: layout, launch, cleanup, focus (`src/herdr/*`) | All of [split-layouts](./split-layouts.md), "Copy" and "Cancel" from [pluck-copy](./pluck-copy.md), and all of [jump](./jump.md) |
 | Clipboard (`src/clipboard/*`) | "Copy" and "Cancel" from [pluck-copy](./pluck-copy.md) |
 | URL opening (`src/url_opener/*`) | All of [open-url](./open-url.md) |
@@ -66,3 +67,4 @@ Keep implementation details out unless they explain a gotcha.
 - [Custom patterns](./custom-patterns.md) covers global and project-local patterns, `match` captures, and priority over built-ins.
 - [Split layouts](./split-layouts.md) covers mirroring the source layout, hinting only the target pane, and returning focus to the source pane.
 - [Jump to a Herdr pane or tab](./jump.md) covers uppercase hints on Herdr pane and tab ids.
+- [Run the open command](./open-command.md) covers uppercase hints and `'`-prefixed review hints.

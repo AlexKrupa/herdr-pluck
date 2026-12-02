@@ -95,6 +95,15 @@ where
                     },
                 });
             }
+            InputDecision::ReviewHint(hint) => {
+                let text = view
+                    .assignments
+                    .copied_text_for_hint(&hint)
+                    .ok_or_else(|| anyhow!("accepted unknown picker hint {hint}"))?;
+                return Ok(PickerOutcome::ReviewRequested {
+                    text: text.to_string(),
+                });
+            }
         }
     }
 }
@@ -362,6 +371,35 @@ mod tests {
             outcome,
             PickerOutcome::OpenRequested {
                 text: "https://example.com/path".to_string()
+            }
+        );
+        assert!(clipboard.copied.borrow().is_empty());
+        assert!(opener.opened.borrow().is_empty());
+    }
+
+    #[test]
+    fn quote_prefixed_hint_requests_review_without_copying() {
+        let mut input = FakeInput::new(vec![
+            PickerInputEvent::Char('\''),
+            PickerInputEvent::Char('a'),
+        ]);
+        let clipboard = FakeClipboard::default();
+        let opener = FakeUrlOpener::default();
+        let mut output = Vec::new();
+
+        let outcome = run_picker_with(
+            &snapshot(vec!["see src/main.rs"], 40, 1),
+            &mut input,
+            &clipboard,
+            &opener,
+            &mut output,
+        )
+        .unwrap();
+
+        assert_eq!(
+            outcome,
+            PickerOutcome::ReviewRequested {
+                text: "src/main.rs".to_string()
             }
         );
         assert!(clipboard.copied.borrow().is_empty());

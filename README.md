@@ -13,6 +13,8 @@ Fork of [rmarganti/herdr-pluck](https://github.com/rmarganti/herdr-pluck). Diffe
 - An uppercase hint runs [`[open]` command](#open-action) on the match instead of copying it.
   One keybinding covers copy and open. We use `shift` because herdr keybindings are global 
   and would swallow `alt`.
+- A `'` before a hint also runs the `[open]` command, with `HERDR_PLUCK_ACTION=review`. One
+  command can then open a file in an editor or in a review tool.
 - Every pane in the temporary tab shows its own text, instead of only the pane you invoked from.
 - A `pluck-all` action hints matches in every pane of the tab at once. Hints run in reading order
   across panes. Above the hint capacity, the panes drop matches in turn, so one pane cannot use it
@@ -216,6 +218,10 @@ Type a hint in lowercase to copy the match. Type it with <kbd>Shift</kbd> to run
 instead. One uppercase character is enough for a two-character hint. Herdr ids are the exception:
 see [Jump to a Herdr pane or tab](#jump-to-a-herdr-pane-or-tab).
 
+Type <kbd>'</kbd> and then the hint to run the open command for a review. `'` is not in the hint
+alphabet, so it works only as the first key. A review needs a configured command: with none, the
+picker shows an error.
+
 With no command configured, the match goes to the system URL opener - `open` on macOS, `xdg-open`
 on Linux - from Herdr's working directory, so relative paths do not resolve against the source pane.
 To run your own, set it in the plugin config file:
@@ -226,7 +232,8 @@ command = ["bash", "/absolute/path/to/open-handler"]
 ```
 
 The command receives the match on stdin, runs with its working directory set to the source pane's
-cwd, and gets `HERDR_PLUCK_PANE_ID` and `HERDR_PLUCK_TAB_ID` in its environment.
+cwd, and gets `HERDR_PLUCK_PANE_ID`, `HERDR_PLUCK_TAB_ID`, and `HERDR_PLUCK_ACTION` in its
+environment. `HERDR_PLUCK_ACTION` is `open` for an uppercase hint and `review` for a `'` prefix.
 
 Under `pluck-all`, one hint covers every occurrence of the same text. If two panes show that text,
 the first pane in reading order supplies the cwd and the pane id.

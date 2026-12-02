@@ -88,7 +88,8 @@ Everything lands in `target/verify-herdr-pluck/<run-id>/evidence/` and survives 
 | `NN-<action>.keys.txt` | The keys typed |
 | `NN-<action>.clipboard` | The exact bytes sent to the clipboard tool, with no trailing newline |
 | `NN-<action>.opened-urls` | The arguments passed to the URL launcher, one per line |
-| `NN-<action>.result.txt` | Summary: clipboard, opened URLs, and the focused pane afterwards |
+| `NN-<action>.open-command` | `<HERDR_PLUCK_ACTION> <match>` from the fixture `[open]` command, one line per run |
+| `NN-<action>.result.txt` | Summary: clipboard, opened URLs, open-command runs, and the focused pane afterwards |
 | `plugin-link.json` | The private registry linked this checkout |
 | `plugin-log.json`, `herdr-server.log`, `server.out` | Herdr's action log and server output, saved by `down` |
 

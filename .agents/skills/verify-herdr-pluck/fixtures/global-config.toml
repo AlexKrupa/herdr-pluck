@@ -15,3 +15,7 @@ priority = 25
 name = "build-id"
 regex = "build-[0-9a-f]{7}"
 priority = 25
+
+# A shim on the server PATH. It records "<HERDR_PLUCK_ACTION> <match>" in capture/open-command.
+[open]
+command = ["pluck-open-command"]

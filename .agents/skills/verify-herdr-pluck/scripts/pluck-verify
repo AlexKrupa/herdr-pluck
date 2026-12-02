@@ -44,7 +44,8 @@ usage: pluck-verify <command> [args]
   screen <name> [pane]     save the picker (or <pane>) screen to evidence/<name>.txt
   select <keys...>         type hint keys into the picker, wait for it to close,
                            and record the clipboard/opened-URL side effects
-  side-effects             print the current drive's clipboard and opened-URL captures
+  side-effects             print the current drive's clipboard, opened-URL, and
+                           open-command captures
   panes                    list panes as "<pane> <tab> <tab label> [focused]"
   down                     stop the private Herdr and delete its home; keeps evidence
 EOF
@@ -107,6 +108,11 @@ EOF
 printf '%s\n' "\$@" >> "$capture/opened-urls"
 EOF
     cp "$shims/open" "$shims/xdg-open"
+    # The [open] command of fixtures/global-config.toml.
+    cat > "$shims/pluck-open-command" <<EOF
+#!/bin/sh
+printf '%s %s\n' "\$HERDR_PLUCK_ACTION" "\$(cat)" >> "$capture/open-command"
+EOF
     chmod +x "$shims/"*
 }
 
@@ -323,14 +329,17 @@ cmd_select() {
 
     if [ -f "$RUN_DIR/capture/clipboard" ]; then cp "$RUN_DIR/capture/clipboard" "$ev.clipboard"; fi
     if [ -f "$RUN_DIR/capture/opened-urls" ]; then cp "$RUN_DIR/capture/opened-urls" "$ev.opened-urls"; fi
+    if [ -f "$RUN_DIR/capture/open-command" ]; then cp "$RUN_DIR/capture/open-command" "$ev.open-command"; fi
     cmd_side_effects | tee "$ev.result.txt"
 }
 
 cmd_side_effects() {
     load_state
     local clip="$RUN_DIR/capture/clipboard" urls="$RUN_DIR/capture/opened-urls"
+    local command="$RUN_DIR/capture/open-command"
     if [ -f "$clip" ]; then printf 'clipboard: %q\n' "$(cat "$clip")"; else printf 'clipboard: <untouched>\n'; fi
     if [ -f "$urls" ]; then sed 's/^/opened: /' "$urls"; else printf 'opened: <none>\n'; fi
+    if [ -f "$command" ]; then sed 's/^/open-command: /' "$command"; else printf 'open-command: <none>\n'; fi
     printf 'focused: %s\n' "$(focused_pane)"
 }
 

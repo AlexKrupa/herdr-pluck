@@ -13,7 +13,7 @@ use crate::herdr::executor::{
     cleanup_session, launch_layout_tab_picker, run_snapshot_picker, zoom_picker,
 };
 use crate::herdr::snapshot::{read_snapshot_file, wait_for_ready, PickerLaunchFiles};
-use crate::model::{OpenSettings, PaneId, PickerAction, PickerOutcome, PickerScope};
+use crate::model::{OpenAction, OpenSettings, PaneId, PickerAction, PickerOutcome, PickerScope};
 use crate::open_command::open_selection;
 use anyhow::{bail, Context, Result};
 use crossterm::{cursor, execute, terminal};
@@ -117,7 +117,10 @@ impl HerdrAdapter {
             .and_then(|_| run_snapshot_picker(&snapshot))
             .and_then(|outcome| match outcome {
                 PickerOutcome::OpenRequested { text } => {
-                    open_selection(&snapshot, &text).map(|()| None)
+                    open_selection(&snapshot, &text, OpenAction::Open).map(|()| None)
+                }
+                PickerOutcome::ReviewRequested { text } => {
+                    open_selection(&snapshot, &text, OpenAction::Review).map(|()| None)
                 }
                 PickerOutcome::JumpRequested { target } => Ok(Some(target)),
                 _ => Ok(None),
