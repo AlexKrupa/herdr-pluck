@@ -6,14 +6,16 @@ mod protocol;
 pub mod snapshot;
 mod socket;
 
-use crate::config::{resolve_open_command, resolve_pattern_specs};
+use crate::config::{resolve_open_command, resolve_pattern_settings};
 use crate::herdr::client::SocketHerdrClient;
 use crate::herdr::context::HerdrContext;
 use crate::herdr::executor::{
     cleanup_session, launch_layout_tab_picker, run_snapshot_picker, zoom_picker,
 };
 use crate::herdr::snapshot::{read_snapshot_file, wait_for_ready, PickerLaunchFiles};
-use crate::model::{OpenAction, OpenSettings, PaneId, PickerAction, PickerOutcome, PickerScope};
+use crate::model::{
+    OpenAction, OpenSettings, PaneId, PatternSettings, PickerAction, PickerOutcome, PickerScope,
+};
 use crate::open_command::open_selection;
 use anyhow::{bail, Context, Result};
 use crossterm::{cursor, execute, terminal};
@@ -65,8 +67,8 @@ impl HerdrAdapter {
         let binary = std::env::current_exe().context("failed to locate herdr-pluck binary")?;
         let cwd = self.context.focused_pane_cwd();
         let patterns = match action {
-            PickerAction::Copy => resolve_pattern_specs(cwd.as_deref()),
-            PickerAction::OpenUrl => Vec::new(),
+            PickerAction::Copy => resolve_pattern_settings(cwd.as_deref()),
+            PickerAction::OpenUrl => PatternSettings::default(),
         };
         let open = OpenSettings {
             command: resolve_open_command(),

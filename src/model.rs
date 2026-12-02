@@ -146,6 +146,16 @@ pub struct PatternSpec {
     pub priority: u16,
 }
 
+/// Pattern selection resolved before the picker pane starts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PatternSettings {
+    #[serde(default)]
+    pub custom: Vec<PatternSpec>,
+    /// Built-in pattern names to search. `None` searches all of them.
+    #[serde(default)]
+    pub enabled_built_ins: Option<Vec<String>>,
+}
+
 /// Command action requested by the hint: an uppercase hint opens, a `'` prefix reviews.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenAction {
@@ -200,7 +210,7 @@ pub struct PickerSnapshot {
     #[serde(default)]
     pub scope: PickerScope,
     #[serde(default)]
-    pub custom_patterns: Vec<PatternSpec>,
+    pub patterns: PatternSettings,
     #[serde(default)]
     pub open: OpenSettings,
 }

@@ -150,17 +150,27 @@ herdr plugin action invoke rmarganti.herdr-pluck.open-url
 
 Herdr Pluck recognizes these built-in token types, in priority order:
 
-1. URLs
-2. Git status paths, Git upstream branch names, and diff paths
-3. Kubernetes resource references such as `pod/nginx` or `deployment.apps/frontend`
-4. File paths
-5. Herdr pane and tab ids such as `w2D:p25` or `w2D:tF`
-6. UUIDs
-7. Deployment-managed Kubernetes pod names
-8. Git SHAs
-9. Hex literals such as `0xdeadBEEF`
-10. IPv4 addresses
-11. Long numeric identifiers
+1. URLs (`url`)
+2. Git status paths, Git upstream branch names, and diff paths (`git-status`, `git-status-branch`, `diff`)
+3. Kubernetes resource references such as `pod/nginx` or `deployment.apps/frontend` (`kubernetes`)
+4. File paths (`path`)
+5. Herdr pane and tab ids such as `w2D:p25` or `w2D:tF` (`herdr-id`)
+6. UUIDs (`uuid`)
+7. Deployment-managed Kubernetes pod names (`kubernetes-pod`)
+8. Git SHAs (`git-sha`)
+9. Hex literals such as `0xdeadBEEF` (`hex`)
+10. IPv4 addresses (`ipv4`)
+11. Long numeric identifiers (`number`)
+
+All built-ins are enabled by default. To pick them, list their names in the global config. A
+built-in that is not in the list is off:
+
+```toml
+[builtins]
+enabled = ["url", "git-status", "git-status-branch", "diff", "path", "herdr-id", "uuid", "git-sha"]
+```
+
+The list applies to the pluck actions. The `open-url` action always uses the URL matcher.
 
 Custom global patterns can be added in the plugin config directory:
 

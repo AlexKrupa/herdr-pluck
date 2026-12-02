@@ -1,5 +1,5 @@
-use crate::model::PatternSpec;
-use crate::patterns::CustomPatternDefinition;
+use crate::model::{PatternSettings, PatternSpec};
+use crate::patterns::{is_built_in_pattern, CustomPatternDefinition};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -18,7 +18,15 @@ struct GlobalConfigFile {
     #[serde(default)]
     patterns: Vec<PatternConfigEntry>,
     #[serde(default)]
+    builtins: BuiltInsConfig,
+    #[serde(default)]
     open: OpenConfigFile,
+}
+
+/// Built-in pattern selection. A missing `enabled` list enables all built-ins.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+struct BuiltInsConfig {
+    enabled: Option<Vec<String>>,
 }
 
 /// Command run when a match is selected with an uppercase hint.
@@ -67,13 +75,13 @@ fn default_project_pattern_files() -> Vec<String> {
     vec![DEFAULT_PROJECT_CONFIG_FILE.to_string()]
 }
 
-/// Resolves picker pattern specs before launching the temporary picker pane.
-pub fn resolve_pattern_specs(focused_pane_cwd: Option<&Path>) -> Vec<PatternSpec> {
-    match try_resolve_pattern_specs(focused_pane_cwd) {
-        Ok(patterns) => patterns,
+/// Resolves custom patterns and enabled built-ins before launching the temporary picker pane.
+pub fn resolve_pattern_settings(focused_pane_cwd: Option<&Path>) -> PatternSettings {
+    match try_resolve_pattern_settings(focused_pane_cwd) {
+        Ok(settings) => settings,
         Err(error) => {
             eprintln!("Herdr Pluck: failed to load custom patterns: {error:#}");
-            Vec::new()
+            PatternSettings::default()
         }
     }
 }
@@ -105,20 +113,33 @@ pub fn compile_pattern_specs(specs: &[PatternSpec]) -> Vec<CustomPatternDefiniti
         .collect()
 }
 
-fn try_resolve_pattern_specs(focused_pane_cwd: Option<&Path>) -> Result<Vec<PatternSpec>> {
+fn try_resolve_pattern_settings(focused_pane_cwd: Option<&Path>) -> Result<PatternSettings> {
     let global_config = load_global_config()?;
-    let mut specs = Vec::new();
+    let mut custom = Vec::new();
 
     if global_config.project.patterns {
         if let Some(cwd) = focused_pane_cwd {
-            specs.extend(load_project_pattern_specs(
+            custom.extend(load_project_pattern_specs(
                 cwd,
                 &global_config.project.pattern_files,
             ));
         }
     }
-    specs.extend(entries_to_specs(global_config.patterns));
-    Ok(specs)
+    custom.extend(entries_to_specs(global_config.patterns));
+
+    let enabled_built_ins = global_config.builtins.enabled;
+    for name in enabled_built_ins.iter().flatten() {
+        if !is_built_in_pattern(name) {
+            eprintln!(
+                "Herdr Pluck: ignoring unknown built-in pattern {name} in [builtins] enabled"
+            );
+        }
+    }
+
+    Ok(PatternSettings {
+        custom,
+        enabled_built_ins,
+    })
 }
 
 fn load_global_config() -> Result<GlobalConfigFile> {
@@ -237,6 +258,37 @@ command = ["bash", "/tmp/pluck-open"]
         let config = load_config_file(&path).unwrap().unwrap();
 
         assert_eq!(config.open.command, vec!["bash", "/tmp/pluck-open"]);
+    }
+
+    #[test]
+    fn config_file_reads_enabled_built_ins() {
+        let dir = tempfile_dir("config-builtins");
+        let path = dir.join(CONFIG_FILE);
+        std::fs::write(
+            &path,
+            r#"[builtins]
+enabled = ["url", "path"]
+"#,
+        )
+        .unwrap();
+
+        let config = load_config_file(&path).unwrap().unwrap();
+
+        assert_eq!(
+            config.builtins.enabled,
+            Some(vec!["url".to_string(), "path".to_string()])
+        );
+    }
+
+    #[test]
+    fn missing_builtins_section_enables_all_built_ins() {
+        let dir = tempfile_dir("config-no-builtins");
+        let path = dir.join(CONFIG_FILE);
+        std::fs::write(&path, "").unwrap();
+
+        let config = load_config_file(&path).unwrap().unwrap();
+
+        assert_eq!(config.builtins.enabled, None);
     }
 
     #[test]

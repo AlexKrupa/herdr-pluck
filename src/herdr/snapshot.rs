@@ -1,7 +1,7 @@
 use crate::herdr::layout::LayoutSnapshot;
 use crate::model::{
-    PaneId, PaneTextCaptureMode, PatternSpec, PickerAction, PickerReturnContext, PickerSnapshot,
-    SourcePaneGeometry, SourcePaneSnapshot,
+    PaneId, PaneTextCaptureMode, PatternSettings, PickerAction, PickerReturnContext,
+    PickerSnapshot, SourcePaneGeometry, SourcePaneSnapshot,
 };
 use anyhow::{bail, Context, Result};
 use std::fs;
@@ -86,7 +86,7 @@ pub fn build_source_snapshot(
     source_panes: Vec<SourcePaneGeometry>,
     session: PickerReturnContext,
     action: PickerAction,
-    custom_patterns: Vec<PatternSpec>,
+    patterns: PatternSettings,
 ) -> Result<PickerSnapshot> {
     let source_tab_id = layout
         .tab_id
@@ -111,7 +111,7 @@ pub fn build_source_snapshot(
         session,
         action,
         scope: crate::model::PickerScope::default(),
-        custom_patterns,
+        patterns,
         open: crate::model::OpenSettings::default(),
     })
 }

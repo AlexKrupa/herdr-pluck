@@ -4,7 +4,7 @@ use crate::herdr::layout::{
 };
 use crate::herdr::snapshot::{build_source_snapshot, PickerLaunchFiles};
 use crate::model::{
-    HerdrTarget, LayoutNode, OpenSettings, PaneId, PatternSpec, PickerAction, PickerOutcome,
+    HerdrTarget, LayoutNode, OpenSettings, PaneId, PatternSettings, PickerAction, PickerOutcome,
     PickerReturnContext, PickerScope, PickerSnapshot, SourcePaneGeometry,
 };
 use crate::viewport::map_visible_viewport;
@@ -56,7 +56,7 @@ pub fn launch_layout_tab_picker<C: HerdrClient>(
     binary_path: &Path,
     action: PickerAction,
     scope: PickerScope,
-    custom_patterns: Vec<PatternSpec>,
+    patterns: PatternSettings,
     open: OpenSettings,
 ) -> Result<()> {
     let layout = client.pane_layout(target)?;
@@ -85,7 +85,7 @@ pub fn launch_layout_tab_picker<C: HerdrClient>(
         source_panes,
         return_context.clone(),
         action,
-        custom_patterns,
+        patterns,
     )?;
     snapshot.scope = scope;
     snapshot.open = open;
@@ -433,7 +433,7 @@ mod tests {
             },
             action: PickerAction::Copy,
             scope: PickerScope::TargetPane,
-            custom_patterns: Vec::new(),
+            patterns: PatternSettings::default(),
             open: OpenSettings::default(),
         }
     }
@@ -492,7 +492,7 @@ mod tests {
             Path::new("/tmp/herdr pluck"),
             PickerAction::Copy,
             PickerScope::TargetPane,
-            Vec::new(),
+            PatternSettings::default(),
             OpenSettings::default(),
         )
         .unwrap();
@@ -530,7 +530,7 @@ mod tests {
             Path::new("/tmp/herdr-pluck"),
             PickerAction::Copy,
             PickerScope::TargetPane,
-            Vec::new(),
+            PatternSettings::default(),
             OpenSettings::default(),
         )
         .unwrap();
@@ -637,7 +637,7 @@ mod tests {
             Path::new("/tmp/herdr-pluck"),
             PickerAction::Copy,
             PickerScope::TargetPane,
-            Vec::new(),
+            PatternSettings::default(),
             OpenSettings::default(),
         )
         .unwrap_err();
@@ -725,7 +725,7 @@ mod tests {
             Path::new("/tmp/herdr-pluck"),
             PickerAction::Copy,
             PickerScope::TargetPane,
-            Vec::new(),
+            PatternSettings::default(),
             OpenSettings::default(),
         )
         .unwrap_err();

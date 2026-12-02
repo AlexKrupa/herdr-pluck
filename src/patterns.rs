@@ -79,14 +79,28 @@ struct MatchCandidate {
 }
 
 /// Finds matches using user-defined custom patterns followed by built-ins.
+///
+/// `enabled_built_ins` lists the built-in pattern names to search. `None` searches all of them.
 pub fn find_matches(
     lines: &[String],
     custom_patterns: &[CustomPatternDefinition],
+    enabled_built_ins: Option<&[String]>,
 ) -> Vec<MatchSpan> {
     let mut patterns = Vec::with_capacity(custom_patterns.len() + built_in_patterns().len());
     patterns.extend(custom_patterns.iter().map(|pattern| &pattern.0));
-    patterns.extend(built_in_patterns().iter());
+    patterns.extend(
+        built_in_patterns()
+            .iter()
+            .filter(|pattern| enabled_built_ins.is_none_or(|names| names.contains(&pattern.name))),
+    );
     find_matches_with_patterns(lines, &patterns)
+}
+
+/// Whether `name` is the name of a built-in pattern.
+pub fn is_built_in_pattern(name: &str) -> bool {
+    built_in_patterns()
+        .iter()
+        .any(|pattern| pattern.name == name)
 }
 
 /// Finds browser-openable URLs using only the built-in URL detector.
@@ -367,7 +381,7 @@ mod tests {
     fn openable_urls_do_not_use_custom_patterns() {
         let custom =
             vec![CustomPatternDefinition::compile("url", 1, r#"https://custom\.test"#).unwrap()];
-        let all = find_matches(&lines(["https://custom.test"]), &custom);
+        let all = find_matches(&lines(["https://custom.test"]), &custom, None);
         let openable = find_openable_urls(&lines(["https://custom.test"]));
 
         assert_eq!(all[0].priority, 1);
@@ -741,7 +755,7 @@ mod tests {
     #[test]
     fn custom_patterns_are_searched_before_builtins() {
         let custom = vec![CustomPatternDefinition::compile("ticket", 25, r#"ABC-[0-9]+"#).unwrap()];
-        let matches = find_matches(&lines(["fix ABC-1234"]), &custom);
+        let matches = find_matches(&lines(["fix ABC-1234"]), &custom, None);
 
         assert!(matches
             .iter()
@@ -756,10 +770,26 @@ mod tests {
             r#"git branch -D [A-Za-z0-9._/-]+"#,
         )
         .unwrap()];
-        let matches = find_matches(&lines(["run git branch -D feature/foo"]), &custom);
+        let matches = find_matches(&lines(["run git branch -D feature/foo"]), &custom, None);
 
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].pattern, "command");
         assert_eq!(matches[0].text, "git branch -D feature/foo");
+    }
+
+    #[test]
+    fn searches_only_the_enabled_built_ins() {
+        let enabled = vec!["url".to_string()];
+        let matches = find_matches(
+            &lines(["see https://example.com/issues/123456 and build 987654"]),
+            &[],
+            Some(&enabled),
+        );
+
+        let texts = matches
+            .iter()
+            .map(|span| span.text.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(texts, vec!["https://example.com/issues/123456"]);
     }
 }

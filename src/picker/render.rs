@@ -23,8 +23,12 @@ fn find_pane_matches(snapshot: &PickerSnapshot, pane: &SourcePaneGeometry) -> Ve
         .unwrap_or(&pane.logical_lines);
     match snapshot.action {
         PickerAction::Copy => {
-            let custom_patterns = compile_pattern_specs(&snapshot.custom_patterns);
-            find_matches(logical_lines, &custom_patterns)
+            let custom_patterns = compile_pattern_specs(&snapshot.patterns.custom);
+            find_matches(
+                logical_lines,
+                &custom_patterns,
+                snapshot.patterns.enabled_built_ins.as_deref(),
+            )
         }
         PickerAction::OpenUrl => find_openable_urls(logical_lines),
     }
@@ -219,7 +223,7 @@ mod tests {
             },
             action: PickerAction::Copy,
             scope: PickerScope::TargetPane,
-            custom_patterns: Vec::new(),
+            patterns: crate::model::PatternSettings::default(),
             open: OpenSettings::default(),
         }
     }

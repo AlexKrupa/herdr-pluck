@@ -161,7 +161,7 @@ mod tests {
             },
             action: PickerAction::Copy,
             scope: PickerScope::TargetPane,
-            custom_patterns: Vec::new(),
+            patterns: crate::model::PatternSettings::default(),
             open,
         }
     }
