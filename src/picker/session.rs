@@ -256,7 +256,7 @@ mod tests {
             visible_viewport: None,
             cwd: None,
         });
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('s')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('d')]);
         let clipboard = FakeClipboard::default();
         let mut output = Vec::new();
 
@@ -279,7 +279,7 @@ mod tests {
 
     #[test]
     fn exact_hint_copies_matched_text_not_hint() {
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard::default();
         let mut output = Vec::new();
 
@@ -308,7 +308,7 @@ mod tests {
     fn open_url_hint_uses_opener_without_copying() {
         let mut snapshot = snapshot(vec!["open https://example.com/path"], 40, 1);
         snapshot.action = PickerAction::OpenUrl;
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard::default();
         let opener = FakeUrlOpener::default();
         let mut output = Vec::new();
@@ -333,7 +333,7 @@ mod tests {
     fn opener_failure_is_reported_and_not_treated_as_success() {
         let mut snapshot = snapshot(vec!["https://example.com"], 40, 1);
         snapshot.action = PickerAction::OpenUrl;
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard::default();
         let opener = FakeUrlOpener {
             error: Some(UrlOpenError::NoToolFound { tool: "fake-open" }),
@@ -353,7 +353,7 @@ mod tests {
 
     #[test]
     fn uppercase_hint_requests_open_without_copying() {
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('A')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('F')]);
         let clipboard = FakeClipboard::default();
         let opener = FakeUrlOpener::default();
         let mut output = Vec::new();
@@ -381,7 +381,7 @@ mod tests {
     fn quote_prefixed_hint_requests_review_without_copying() {
         let mut input = FakeInput::new(vec![
             PickerInputEvent::Char('\''),
-            PickerInputEvent::Char('a'),
+            PickerInputEvent::Char('f'),
         ]);
         let clipboard = FakeClipboard::default();
         let opener = FakeUrlOpener::default();
@@ -409,8 +409,8 @@ mod tests {
     #[test]
     fn uppercase_hint_on_herdr_id_requests_jump_without_opening() {
         let cases = [
-            ('A', HerdrTarget::Pane(PaneId::new("w2D:p25"))),
-            ('S', HerdrTarget::Tab("w2D:tF".to_string())),
+            ('D', HerdrTarget::Pane(PaneId::new("w2D:p25"))),
+            ('F', HerdrTarget::Tab("w2D:tF".to_string())),
         ];
         for (key, target) in cases {
             let mut input = FakeInput::new(vec![PickerInputEvent::Char(key)]);
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn lowercase_hint_on_herdr_id_copies_it() {
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard::default();
         let mut output = Vec::new();
 
@@ -458,7 +458,7 @@ mod tests {
 
     #[test]
     fn duplicate_hint_copies_shared_text_once() {
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard::default();
         let mut output = Vec::new();
 
@@ -488,7 +488,7 @@ mod tests {
     fn invalid_hint_clears_buffer_and_keeps_picker_active() {
         let mut input = FakeInput::new(vec![
             PickerInputEvent::Char('x'),
-            PickerInputEvent::Char('a'),
+            PickerInputEvent::Char('f'),
         ]);
         let clipboard = FakeClipboard::default();
         let mut output = Vec::new();
@@ -529,7 +529,7 @@ mod tests {
 
     #[test]
     fn enter_is_ignored_before_valid_hint() {
-        let mut input = FakeInput::new(vec![PickerInputEvent::Enter, PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Enter, PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard::default();
         let mut output = Vec::new();
 
@@ -547,7 +547,7 @@ mod tests {
 
     #[test]
     fn clipboard_failure_is_reported_and_not_treated_as_success() {
-        let mut input = FakeInput::new(vec![PickerInputEvent::Char('a')]);
+        let mut input = FakeInput::new(vec![PickerInputEvent::Char('f')]);
         let clipboard = FakeClipboard {
             error: Some(ClipboardError::NoToolFound {
                 tried: "fake-copy".to_string(),

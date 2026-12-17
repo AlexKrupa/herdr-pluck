@@ -525,7 +525,7 @@ mod tests {
             &lines,
             &[
                 &[
-                    (RenderStyle::Hint, "a"),
+                    (RenderStyle::Hint, "f"),
                     (RenderStyle::Match, "ttps://example.com"),
                     (RenderStyle::Unmatched, "           "),
                 ],
@@ -554,7 +554,7 @@ mod tests {
             &lines,
             &[&[
                 (RenderStyle::Unmatched, "界 "),
-                (RenderStyle::Hint, "a"),
+                (RenderStyle::Hint, "f"),
                 (RenderStyle::Match, "ttps://example.com"),
                 (RenderStyle::Unmatched, "        "),
             ]],
@@ -575,7 +575,7 @@ mod tests {
         assert_rows(
             &lines,
             &[
-                &[(RenderStyle::Hint, "a"), (RenderStyle::Match, "ttps://exa")],
+                &[(RenderStyle::Hint, "f"), (RenderStyle::Match, "ttps://exa")],
                 &[
                     (RenderStyle::Match, "mple.com"),
                     (RenderStyle::Unmatched, "   "),
@@ -627,10 +627,10 @@ mod tests {
         assert_rows(
             &rows,
             &[&[
-                (RenderStyle::Hint, "a"),
+                (RenderStyle::Hint, "f"),
                 (RenderStyle::Match, "oo"),
                 (RenderStyle::Unmatched, " then "),
-                (RenderStyle::Hint, "a"),
+                (RenderStyle::Hint, "f"),
                 (RenderStyle::Match, "oo"),
             ]],
         );

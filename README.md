@@ -16,9 +16,13 @@ Fork of [rmarganti/herdr-pluck](https://github.com/rmarganti/herdr-pluck). Diffe
 - A `'` before a hint also runs the `[open]` command, with `HERDR_PLUCK_ACTION=review`. One
   command can then open a file in an editor or in a review tool.
 - Every pane in the temporary tab shows its own text, instead of only the pane you invoked from.
-- A `pluck-all` action hints matches in every pane of the tab at once. Hints run in reading order
-  across panes. Above the hint capacity, the panes drop matches in turn, so one pane cannot use it
-  all. The `[open]` command runs in the directory of the pane the match came from.
+- Hints are ordered for a split keyboard on QWERTY. The easiest hints use the home row keys of the
+  index, middle, and ring fingers (`f d s j k l`). A two-letter hint uses one hand when it can,
+  and prefers a roll toward the index finger, for example `df`. The newest output, at the bottom
+  of the pane, gets the easiest hints. Above the hint capacity, matches drop from the top.
+- A `pluck-all` action hints matches in every pane of the tab at once. The panes take the easy
+  hints in turn, from the bottom of each pane, so one pane cannot use them all. The `[open]`
+  command runs in the directory of the pane the match came from.
 - Herdr pane and tab ids such as `w2D:p25` and `w2D:tF` are hinted. An uppercase hint on one
   [jumps to that pane or tab](#jump-to-a-herdr-pane-or-tab) instead of running the `[open]` command.
 - The build always compiles from source, because this fork doesn't publish release binaries.

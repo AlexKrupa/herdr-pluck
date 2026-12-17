@@ -1,12 +1,12 @@
 use crate::config::compile_pattern_specs;
-use crate::hints::{assign_hints, HintAssignments, MAX_HINT_CAPACITY};
+use crate::hints::{assign_hints, HintAssignments};
 use crate::model::{
     HintAssignment, MatchSpan, PickerAction, PickerScope, PickerSnapshot, RenderLine, RenderSpan,
     RenderStyle, SourcePaneGeometry,
 };
 use crate::patterns::{find_matches, find_openable_urls};
 use crate::renderer::{render_inline_hints, render_visible_inline_hints};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// Rendered picker state and hint assignments derived from a captured pane snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,26 +79,24 @@ pub fn assign_global_hints(snapshot: &PickerSnapshot) -> HintAssignments {
         .into_iter()
         .map(|pane| find_pane_matches(snapshot, pane))
         .collect();
-    assign_hints(fair_visual_order(per_pane))
+    assign_hints(bottom_first_order(per_pane))
 }
 
-/// Drops the matches past the hint capacity round-robin, so one pane cannot claim it all.
-fn fair_visual_order(per_pane: Vec<Vec<MatchSpan>>) -> Vec<MatchSpan> {
-    let longest = per_pane.iter().map(Vec::len).max().unwrap_or(0);
-    let mut kept: HashSet<String> = HashSet::new();
-    for index in 0..longest {
-        for span in per_pane.iter().filter_map(|pane| pane.get(index)) {
-            if kept.len() < MAX_HINT_CAPACITY {
-                kept.insert(span.text.clone());
-            }
+/// Takes the bottom match of each pane in turn, so the newest output gets the easiest hints and
+/// one busy pane cannot use the whole capacity.
+fn bottom_first_order(per_pane: Vec<Vec<MatchSpan>>) -> Vec<MatchSpan> {
+    let mut from_bottom: Vec<_> = per_pane
+        .into_iter()
+        .map(|pane| pane.into_iter().rev())
+        .collect();
+    let mut ordered = Vec::new();
+    loop {
+        let before = ordered.len();
+        ordered.extend(from_bottom.iter_mut().filter_map(Iterator::next));
+        if ordered.len() == before {
+            return ordered;
         }
     }
-
-    per_pane
-        .into_iter()
-        .flatten()
-        .filter(|span| kept.contains(&span.text))
-        .collect()
 }
 
 /// Narrows a global assignment to one pane's own occurrences, keeping the global hint strings.
@@ -193,6 +191,7 @@ fn fit_to_width(text: &str, width: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hints::MAX_HINT_CAPACITY;
     use crate::model::{
         OpenSettings, PaneId, PaneTextCaptureMode, PickerReturnContext, PickerScope, Rect,
         SourcePaneSnapshot,
@@ -253,20 +252,20 @@ mod tests {
 
         assert_eq!(global.len(), 2);
         assert_eq!(
-            global.copied_text_for_hint("a"),
+            global.copied_text_for_hint("f"),
             Some("https://example.com/a")
         );
         assert_eq!(
-            global.copied_text_for_hint("s"),
+            global.copied_text_for_hint("d"),
             Some("https://example.com/b")
         );
     }
 
     #[test]
-    fn hints_follow_pane_reading_order() {
+    fn hints_start_at_the_bottom_of_each_pane_in_turn() {
         let mut snapshot = two_pane_snapshot(PickerScope::AllPanes);
-        snapshot.source.source_panes[0].logical_lines = vec!["/a/1 /a/2".to_string()];
-        snapshot.source.source_panes[1].logical_lines = vec!["/b/1 /b/2".to_string()];
+        snapshot.source.source_panes[0].logical_lines = vec!["/a/1".into(), "/a/2".into()];
+        snapshot.source.source_panes[1].logical_lines = vec!["/b/1".into(), "/b/2".into()];
 
         let global = assign_global_hints(&snapshot);
 
@@ -275,7 +274,33 @@ mod tests {
             .iter()
             .map(|assignment| assignment.text.as_str())
             .collect();
-        assert_eq!(order, vec!["/a/1", "/a/2", "/b/1", "/b/2"]);
+        assert_eq!(order, vec!["/a/2", "/b/2", "/a/1", "/b/1"]);
+    }
+
+    #[test]
+    fn repeated_text_ranks_by_its_lowest_occurrence() {
+        let snapshot = snapshot(vec!["/repeated", "/middle", "/repeated"], 40, 3);
+
+        let global = assign_global_hints(&snapshot);
+
+        assert_eq!(global.copied_text_for_hint("f"), Some("/repeated"));
+        assert_eq!(global.copied_text_for_hint("d"), Some("/middle"));
+    }
+
+    #[test]
+    fn matches_past_capacity_drop_from_the_top() {
+        let mut snapshot = snapshot(Vec::new(), 40, 1);
+        snapshot.source.source_panes[0].logical_lines = (0..=MAX_HINT_CAPACITY)
+            .map(|index| format!("/line/{index}"))
+            .collect();
+
+        let global = assign_global_hints(&snapshot);
+
+        assert_eq!(global.len(), MAX_HINT_CAPACITY);
+        assert!(global
+            .assignments()
+            .iter()
+            .all(|assignment| assignment.text != "/line/0"));
     }
 
     #[test]
@@ -286,7 +311,7 @@ mod tests {
 
         assert_eq!(global.len(), 1);
         assert_eq!(
-            global.copied_text_for_hint("a"),
+            global.copied_text_for_hint("f"),
             Some("https://example.com/a")
         );
     }
@@ -327,7 +352,7 @@ mod tests {
         let local = local_assignments(&snapshot, second, &global);
 
         assert_eq!(local.len(), 1);
-        assert_eq!(local.assignments()[0].hint, "s");
+        assert_eq!(local.assignments()[0].hint, "d");
         assert_eq!(local.assignments()[0].text, "https://example.com/b");
         assert_eq!(local.assignments()[0].occurrences.len(), 1);
         assert_eq!(local.assignments()[0].occurrences[0].line, 0);
@@ -342,7 +367,7 @@ mod tests {
         assert!(view.lines[0]
             .spans
             .iter()
-            .any(|span| span.style == RenderStyle::Hint && span.text == "a"));
+            .any(|span| span.style == RenderStyle::Hint && span.text == "f"));
     }
 
     #[test]
@@ -354,7 +379,7 @@ mod tests {
 
         assert_eq!(view.assignments.len(), 1);
         assert_eq!(
-            view.assignments.copied_text_for_hint("a"),
+            view.assignments.copied_text_for_hint("f"),
             Some("https://example.com")
         );
     }
