@@ -25,10 +25,10 @@ Preconditions:
 
 - **Split and seed.** Run `$V split herdr-ids.txt`. It prints the new right-hand pane id, which
   becomes the source pane.
-- **Hint the ids.** Run `$V invoke pluck`. `picker.txt` shows `a1:p1` and `s1:t1`.
-- **Jump to a tab.** Run `$V select S`. `clipboard: <untouched>`, `opened: <none>`, and `focused:`
+- **Hint the ids.** Run `$V invoke pluck`. `picker.txt` shows `d1:p1` and `f1:t1`.
+- **Jump to a tab.** Run `$V select F`. `clipboard: <untouched>`, `opened: <none>`, and `focused:`
   is the right-hand pane, because it is the focused pane of tab `w1:t1`.
-- **Jump to a pane.** Run `$V invoke pluck` and `$V select A`. `clipboard: <untouched>`,
+- **Jump to a pane.** Run `$V invoke pluck` and `$V select D`. `clipboard: <untouched>`,
   `opened: <none>`, and `focused: w1:p1`, the left-hand pane. `$V panes` lists no `Herdr Pluck`
   tab.
 

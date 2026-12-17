@@ -21,7 +21,7 @@ Preconditions:
 - **Split and seed.** Run `$V split custom-patterns.txt`. It prints the new right-hand pane id, which becomes the source pane and is focused.
 - **Mirror the layout.** Run `$V invoke pluck`. The picker tab has two panes. `picker.txt` (the focused right pane) shows the custom-pattern hints from [custom-patterns](./custom-patterns.md).
 - **Siblings are blank.** Run `$V panes`. The `"Herdr Pluck"` tab lists two panes, and the unfocused one is the left placeholder. Run `$V screen NN-pluck.left <that pane>`. The saved screen is entirely blank, with no `tokens.txt` content.
-- **Focus returns.** Run `$V select s`. `clipboard: abc123`, and `focused:` is the right-hand split, not the left one.
+- **Focus returns.** Run `$V select j`. `clipboard: abc123`, and `focused:` is the right-hand split, not the left one.
 
 ## Gotchas
 

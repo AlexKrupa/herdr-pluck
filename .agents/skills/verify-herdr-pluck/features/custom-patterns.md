@@ -20,12 +20,12 @@ Preconditions:
 
 - Baseline from the [index](./README.md). `up` installed `fixtures/global-config.toml` as the private global config and `fixtures/project-config.toml` as `fixture/.herdr-pluck.toml`. The source pane's cwd is `fixture/project`, one level below the fake Git root.
 
-- **Hint custom tokens.** Run `$V seed custom-patterns.txt` and `$V invoke pluck`. `picker.txt` shows `aLK-42`, `trace_id=sbc123`, `dLB-7`, `frec=alpha`, and `guild-1a2b3c4`.
-- **Project pattern.** Run `$V select a`. `clipboard: PLK-42`.
-- **Capture group.** Run `$V invoke pluck` and `$V select s`. `clipboard: abc123` (not `trace_id=abc123`). The hint sits on the capture, not on `trace_id=`.
-- **Global pattern.** Run `$V invoke pluck` and `$V select d`. `clipboard: GLB-7`.
-- **Beats a built-in.** Run `$V invoke pluck` and `$V select g`. `clipboard: build-1a2b3c4`, because global `build-id` (25) beats built-in `git-sha` (40) on the overlapping `1a2b3c4`.
-- **Equal-priority overlap.** Run `$V invoke pluck` and `$V select f`. Observed: `clipboard: prec=alpha`. The longer global `global-prec` span wins over the shorter project `project-prec` capture `alpha`.
+- **Hint custom tokens.** Run `$V seed custom-patterns.txt` and `$V invoke pluck`. `picker.txt` shows `kLK-42`, `trace_id=jbc123`, `sLB-7`, `drec=alpha`, and `fuild-1a2b3c4`.
+- **Project pattern.** Run `$V select k`. `clipboard: PLK-42`.
+- **Capture group.** Run `$V invoke pluck` and `$V select j`. `clipboard: abc123` (not `trace_id=abc123`). The hint sits on the capture, not on `trace_id=`.
+- **Global pattern.** Run `$V invoke pluck` and `$V select s`. `clipboard: GLB-7`.
+- **Beats a built-in.** Run `$V invoke pluck` and `$V select f`. `clipboard: build-1a2b3c4`, because global `build-id` (25) beats built-in `git-sha` (40) on the overlapping `1a2b3c4`.
+- **Equal-priority overlap.** Run `$V invoke pluck` and `$V select d`. Observed: `clipboard: prec=alpha`. The longer global `global-prec` span wins over the shorter project `project-prec` capture `alpha`.
 
 ## Gotchas
 

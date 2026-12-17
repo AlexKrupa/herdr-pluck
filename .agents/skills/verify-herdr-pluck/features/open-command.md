@@ -23,13 +23,13 @@ Preconditions:
 - Baseline from the [index](./README.md). The fixture `[open]` command is the
   `pluck-open-command` shim, which records `<action> <match>` lines.
 
-- **Review a path.** Run `$V seed tokens.txt`, `$V invoke pluck`, and `$V select "'" d`.
+- **Review a path.** Run `$V seed tokens.txt`, `$V invoke pluck`, and `$V select "'" s`.
   `open-command: review src/picker/session.rs`, `clipboard: <untouched>`, and `focused:` is the
   source pane.
-- **Open a URL.** Run `$V invoke pluck` and `$V select A`.
+- **Open a URL.** Run `$V invoke pluck` and `$V select W`.
   `open-command: open https://example.com/docs/getting-started` and `clipboard: <untouched>`.
 
 ## Gotchas
 
-- Quote the `'` key for the shell: `$V select "'" d`.
+- Quote the `'` key for the shell: `$V select "'" s`.
 - `capture/open-command` is cleared at each `invoke`, so each drive shows only its own line.
