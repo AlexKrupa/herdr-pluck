@@ -25,6 +25,8 @@ Fork of [rmarganti/herdr-pluck](https://github.com/rmarganti/herdr-pluck). Diffe
   command runs in the directory of the pane the match came from.
 - Herdr pane and tab ids such as `w2D:p25` and `w2D:tF` are hinted. An uppercase hint on one
   [jumps to that pane or tab](#jump-to-a-herdr-pane-or-tab) instead of running the `[open]` command.
+- A failure shows a Herdr toast and goes to a [log file](#troubleshooting), because the picker
+  tab closes before you can read its stderr.
 - The build always compiles from source, because this fork doesn't publish release binaries.
 - Upstream's `open-url` action is still available: lowercase hints unchanged, uppercase hint 
   has the `[open]` behavior too.
@@ -281,5 +283,9 @@ If no release asset matches the plugin version, make sure Rust/Cargo is availabl
 > [!NOTE]
 > In this fork the source build is the only path, so Rust/Cargo is a hard requirement, not a
 > fallback.
+
+A failure shows a Herdr toast. The full error goes to `$XDG_STATE_HOME/herdr-pluck/pluck.log`,
+which is `~/.local/state/herdr-pluck/pluck.log` by default. Each entry has the time, the
+`herdr-pluck` arguments, and the error.
 
 If copying fails, install one of the supported clipboard tools for your platform and try again.

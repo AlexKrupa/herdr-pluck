@@ -64,7 +64,11 @@ pub enum Command {
 }
 
 pub fn run() -> Result<()> {
-    run_with(Cli::parse())
+    let result = run_with(Cli::parse());
+    if let Err(error) = &result {
+        crate::failure_report::report(error);
+    }
+    result
 }
 
 pub fn run_with(cli: Cli) -> Result<()> {

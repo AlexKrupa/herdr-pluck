@@ -38,6 +38,12 @@ pub(crate) struct PaneReadParams<'a> {
 }
 
 #[derive(Debug, Serialize)]
+pub(crate) struct NotificationShowParams<'a> {
+    title: &'a str,
+    body: &'a str,
+}
+
+#[derive(Debug, Serialize)]
 pub(crate) struct PaneZoomParams<'a> {
     pane_id: &'a str,
     mode: &'static str,
@@ -161,6 +167,12 @@ enum TabInfoResult {
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+enum NotificationShowResult {
+    NotificationShow {},
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
 enum OkResult {
     Ok {},
 }
@@ -247,6 +259,17 @@ pub(crate) fn pane_zoomed(value: Value, id: &str) -> Result<()> {
 
 pub(crate) fn tab_focused(value: Value, id: &str) -> Result<()> {
     decode::<TabInfoResult>(value, id).map(|_| ())
+}
+
+pub(crate) fn notification_show_params<'a>(
+    title: &'a str,
+    body: &'a str,
+) -> NotificationShowParams<'a> {
+    NotificationShowParams { title, body }
+}
+
+pub(crate) fn notification_shown(value: Value, id: &str) -> Result<()> {
+    decode::<NotificationShowResult>(value, id).map(|_| ())
 }
 
 pub(crate) fn tab_closed(value: Value, id: &str) -> Result<()> {
@@ -389,5 +412,14 @@ mod tests {
         .unwrap();
         assert_eq!(panes[0].viewport_rows, Some(61));
         assert_eq!(panes[1].viewport_rows, None);
+    }
+
+    #[test]
+    fn notification_show_accepts_a_skipped_toast() {
+        assert!(notification_shown(
+            json!({"id":"x","result":{"type":"notification_show","shown":false,"reason":"busy"}}),
+            "x"
+        )
+        .is_ok());
     }
 }

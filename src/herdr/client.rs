@@ -94,6 +94,15 @@ impl SocketHerdrClient {
             .exchange(&protocol::request(id.clone(), method, params))?;
         Ok((id, value))
     }
+
+    /// Herdr can skip the toast, for example with no client attached. That is not an error.
+    pub fn show_notification(&self, title: &str, body: &str) -> Result<()> {
+        let (id, value) = self.call(
+            "notification.show",
+            protocol::notification_show_params(title, body),
+        )?;
+        protocol::notification_shown(value, &id)
+    }
 }
 
 impl HerdrClient for SocketHerdrClient {
