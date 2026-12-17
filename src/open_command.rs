@@ -1,12 +1,16 @@
 use crate::model::{OpenAction, OpenSettings, PickerSnapshot};
 use crate::url_opener::{SystemUrlOpener, UrlOpener};
 use anyhow::{anyhow, bail, Context, Result};
+use std::fs::File;
 use std::io::Write;
 use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// The picker waits for the open command - a handler that never exits would block the overlay.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
+
+static STDERR_FILE_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 pub fn open_selection(snapshot: &PickerSnapshot, text: &str, action: OpenAction) -> Result<()> {
     open_selection_with(&SystemUrlOpener, snapshot, text, action)
@@ -61,17 +65,46 @@ fn run_open_command(
         .split_first()
         .ok_or_else(|| anyhow!("open command is empty"))?;
 
+    // A file, not a pipe: a background process of the handler can keep a pipe open forever.
+    let stderr_path = std::env::temp_dir().join(format!(
+        "herdr-pluck-open-{}-{}.stderr",
+        std::process::id(),
+        STDERR_FILE_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    let stderr_file = File::create(&stderr_path)
+        .with_context(|| format!("failed to create {}", stderr_path.display()))?;
+
     let mut command = Command::new(program);
     command
         .args(args)
         .env("HERDR_PLUCK_PANE_ID", pane_id)
         .env("HERDR_PLUCK_TAB_ID", tab_id)
         .env("HERDR_PLUCK_ACTION", action.as_env_value())
-        .stdin(Stdio::piped());
+        .stdin(Stdio::piped())
+        .stderr(stderr_file);
     if let Some(cwd) = &settings.cwd {
         command.current_dir(cwd);
     }
 
+    let result = spawn_and_wait(&mut command, text, program);
+    let stderr = std::fs::read_to_string(&stderr_path).unwrap_or_default();
+    let _ = std::fs::remove_file(&stderr_path);
+
+    // A timed-out handler is killed without a message - the picker tab is mid-teardown.
+    let Some(status) = result? else {
+        return Ok(());
+    };
+    if status.success() {
+        return Ok(());
+    }
+    match stderr.trim() {
+        "" => bail!("open command {program:?} failed: {status}"),
+        message => bail!("{message} (open command {program:?} failed: {status})"),
+    }
+}
+
+/// Returns `None` when the command timed out.
+fn spawn_and_wait(command: &mut Command, text: &str, program: &str) -> Result<Option<ExitStatus>> {
     let mut child = command
         .spawn()
         .with_context(|| format!("failed to spawn open command {program:?}"))?;
@@ -81,15 +114,7 @@ fn run_open_command(
         .ok_or_else(|| anyhow!("open command stdin unavailable"))?
         .write_all(text.as_bytes())
         .context("failed to write the match to the open command")?;
-
-    // A timed-out handler is killed without a message - the picker tab is mid-teardown.
-    let Some(status) = wait_with_timeout(&mut child, OPEN_TIMEOUT)? else {
-        return Ok(());
-    };
-    if !status.success() {
-        bail!("open command {program:?} failed: {status}");
-    }
-    Ok(())
+    wait_with_timeout(&mut child, OPEN_TIMEOUT)
 }
 
 /// Returns `None` after killing the child on timeout.
@@ -397,5 +422,22 @@ mod tests {
             run_open_command(&settings, "x", "w1:p1", "w1:t1", OpenAction::Open).unwrap_err();
 
         assert!(error.to_string().contains("open command"));
+    }
+
+    #[test]
+    fn failing_command_reports_its_stderr() {
+        let settings = OpenSettings {
+            command: vec![
+                "sh".to_string(),
+                "-c".to_string(),
+                "cat > /dev/null; echo 'The file x does not exist.' >&2; exit 1".to_string(),
+            ],
+            cwd: None,
+        };
+
+        let error =
+            run_open_command(&settings, "x", "w1:p1", "w1:t1", OpenAction::Open).unwrap_err();
+
+        assert!(format!("{error:#}").contains("The file x does not exist."));
     }
 }

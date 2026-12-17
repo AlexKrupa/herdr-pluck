@@ -253,7 +253,8 @@ Under `pluck-all`, one hint covers every occurrence of the same text. If two pan
 the first pane in reading order supplies the cwd and the pane id.
 
 It runs before the picker's temporary tab is torn down, and the picker waits for it, so a non-zero
-exit is reported as an error. Two consequences for handlers:
+exit is reported as an error. The error message is the stderr of the command. Two consequences for
+handlers:
 
 - A handler that creates a pane must name the source pane, as in
   `herdr pane split --pane "$HERDR_PLUCK_PANE_ID"`. A pane created in the focused tab lands in the
